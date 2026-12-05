@@ -4,7 +4,8 @@ import com.redlimerl.detailab.DetailArmorBar;
 import net.minecraft.client.Minecraft;
 import com.mojang.blaze3d.platform.NativeImage;
 //? if >=26.4 {
-/*import net.minecraft.client.renderer.texture.TextureResources;
+/*import net.minecraft.client.renderer.texture.ExternalTextureProvider;
+import net.minecraft.client.renderer.texture.TextureResources;
 *///?} else {
 import net.minecraft.client.renderer.texture.DynamicTexture;
 //?}
@@ -228,8 +229,8 @@ public class ArmorTrimHandler {
         Identifier textureId = Identifier.fromNamespaceAndPath(DetailArmorBar.MOD_ID, "dynamic/trim_" + material.getName());
         //? if >=26.4 {
         /*try (coloredImage) {
-            client.getTextureManager().register(textureId,
-                    TextureResources.from2dImage(() -> "trim_" + material.getName(), coloredImage));
+            client.getTextureManager().registerProvider(textureId, new ExternalTextureProvider(
+                    TextureResources.from2dImage(() -> "trim_" + material.getName(), coloredImage)));
         }
         *///?} else {
         DynamicTexture dynamicTexture = new DynamicTexture(() -> "trim_" + material.getName(), coloredImage);
