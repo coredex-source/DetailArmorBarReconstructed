@@ -37,8 +37,6 @@
   "context.detailarmorbar.toggle.netherites": "Quand l'armure de nétherite est équipée, la texture de la barre d'armure change pour correspondre à l'armure de nétherite.",
   "option.detailarmorbar.toggle.thorns": "Barre d'Armure avec Épines",
   "context.detailarmorbar.toggle.thorns": "Si l'armure a l'enchantement d'épines, elle affichera une superposition d'épines sur la barre d'armure.",
-  "option.detailarmorbar.toggle.durability": "Avertissement de Faible Durabilité",
-  "context.detailarmorbar.toggle.durability": "Un effet d'avertissement s'affichera si une armure équipée a 8% ou moins de durabilité restante.",
   "option.detailarmorbar.toggle.mending": "Effet de Réparation",
   "context.detailarmorbar.toggle.mending": "Si l'armure est réparée par la réparation, un effet de réparation est affiché sur la barre d'armure.",
   "option.detailarmorbar.toggle.armor_types": "Barre de Type d'Armure",

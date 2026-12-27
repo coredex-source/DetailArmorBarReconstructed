@@ -13,6 +13,7 @@ pluginManagement {
     plugins {
         id("fabric-loom") version settings.extra["loom.version"] as String
         id("net.neoforged.moddev") version settings.extra["moddevgradle.version"] as String
+        id("me.modmuss50.mod-publish-plugin") version settings.extra["mod_publish.version"] as String
     }
 
     resolutionStrategy {

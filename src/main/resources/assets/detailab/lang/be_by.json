@@ -36,8 +36,6 @@
   "context.detailarmorbar.toggle.netherites": "Калі надзета нэдарытавая браня,/радок брані змяняецца/на нэдарытавую тэкстуру.",
   "option.detailarmorbar.toggle.thorns": "Калючы радок брані",
   "context.detailarmorbar.toggle.thorns": "Калі браня мае зачаравнне Калючкі,/гэта будзе паказвацца калючым слоем на радку брані.",
-  "option.detailarmorbar.toggle.durability": "Папярэджанне аб нізкай трываласці",
-  "context.detailarmorbar.toggle.durability": "Папярэджанне, якое будзе паказвацца/калі адзін з надзетых элементаў брані мае трываласць 8% ці меньш.",
   "option.detailarmorbar.toggle.mending": "Эфект рамонту",
   "context.detailarmorbar.toggle.mending": "Калі браня чыніцца рамонтам,/эфект рамонту будзе паказвацца на радку брані.",
   "option.detailarmorbar.toggle.armor_types": "Радок тыпу брані",

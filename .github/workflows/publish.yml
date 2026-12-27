@@ -1,0 +1,85 @@
+name: Publish
+
+on:
+  release:
+    types:
+      - published
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing GitHub release to publish to, such as 5.4.0-beta.1. Its notes become the changelog and the jars are attached to it. Leave empty to publish the selected branch without a release.
+        type: string
+        default: ''
+      dry_run:
+        description: Build and check everything without uploading
+        type: boolean
+        default: true
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'coredex-source/DetailArmorBarReconstructed'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+      RELEASE_TAG: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.release_tag }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.release_tag || github.ref }}
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
+      - name: Check tokens
+        if: env.DRY_RUN != 'true'
+        env:
+          MODRINTH_PUBLISH: ${{ secrets.MODRINTH_PUBLISH }}
+          CURSEFORGE_PUBLISH: ${{ secrets.CURSEFORGE_PUBLISH }}
+        run: |
+          if [ -z "$MODRINTH_PUBLISH" ] || [ -z "$CURSEFORGE_PUBLISH" ]; then
+            echo "::error::Add the MODRINTH_PUBLISH and CURSEFORGE_PUBLISH repository secrets before publishing."
+            exit 1
+          fi
+      - name: Read the release
+        if: env.RELEASE_TAG != ''
+        run: |
+          if ! gh release view "$RELEASE_TAG" --json tagName > /dev/null; then
+            echo "::error::There is no GitHub release for the tag $RELEASE_TAG."
+            exit 1
+          fi
+          version=$(sed -n 's/^mod\.version *= *//p' gradle.properties)
+          if [ "$version" != "${RELEASE_TAG#v}" ]; then
+            echo "::error::mod.version in gradle.properties is $version, but the release is $RELEASE_TAG."
+            exit 1
+          fi
+          delimiter="EOF_$(openssl rand -hex 8)"
+          {
+            echo "CHANGELOG<<$delimiter"
+            gh release view "$RELEASE_TAG" --json body --jq .body
+            echo "$delimiter"
+          } >> "$GITHUB_ENV"
+      - run: ./gradlew build binJar
+      - name: Publish to Modrinth and CurseForge
+        env:
+          MODRINTH_PUBLISH: ${{ secrets.MODRINTH_PUBLISH }}
+          CURSEFORGE_PUBLISH: ${{ secrets.CURSEFORGE_PUBLISH }}
+        run: ./gradlew publishMods
+      - name: Attach jars to the release
+        if: env.RELEASE_TAG != '' && env.DRY_RUN != 'true'
+        run: gh release upload "$RELEASE_TAG" bin/*.jar --clobber
+      - uses: actions/upload-artifact@v7
+        with:
+          name: DetailArmorBarReconstructed
+          path: bin/*.jar
+          if-no-files-found: error

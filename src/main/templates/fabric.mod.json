@@ -37,7 +37,7 @@
     "fabric-api": "*",
     "java": ">=25",
     "minecraft": "${minecraft_dependency}",
-    "eclipseui": "*"
+    "eclipseui": ">=1.1.0"
   },
   "suggests": {
     "modmenu": "*",

@@ -8,6 +8,7 @@ import com.redlimerl.detailab.api.render.TextureOffset;
 import com.redlimerl.detailab.compat.ModCompatibility;
 import com.redlimerl.detailab.config.DetailArmorBarConfig;
 import com.redlimerl.detailab.loaders.Platform;
+import com.redlimerl.detailab.render.DurabilityHud;
 import com.redlimerl.detailab.screen.OptionsScreen;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.world.item.component.DyedItemColor;
@@ -52,6 +53,8 @@ public class DetailArmorBar {
 
     public static void initializeClient() {
         Platform.registerResourceReloadListener(DetailArmorBarAPI.LOADER);
+
+        Platform.registerHudElement(Identifier.fromNamespaceAndPath(MOD_ID, "durability_hud"), DurabilityHud::render);
 
         // Register custom keybind category
         KeyMapping.Category detailArmorBarCategory = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "keybinds"));

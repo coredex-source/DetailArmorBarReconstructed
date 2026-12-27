@@ -11,6 +11,8 @@
 - Added animation speed to aura mode.
 - Added none for enchantment overlay config options.
 - Thorns overlay alignment - When using aligned mode, thorns overlay aligns with actual armor pieces.
+- HUD layout editor - Drag the armor bar and the durability HUD anywhere on the screen and resize them.
+- Durability HUD - Shows the durability of your armor and held items as a percentage or as numbers.
 - And many more..
 
 # To-Do (for version 5.x.x):
@@ -18,8 +20,8 @@
 - ~~Add durability notifications.~~
 - ~~Add armor trim overlay.~~
 - ~~Add resource reload listener to refresh texture caches when resource packs change.~~
-- Reformat the config screen.
-- Rework the offset/positioning system.
+- ~~Reformat the config screen.~~
+- ~~Rework the offset/positioning system.~~
 - ~~Add inventory overlay for displaying armor protection type.~~
 - ~~Add a durability overlay (will not be on the bar itself but somewhat like other armor hud mods unless I can pack it in there without making the bar too bloated).~~
 - ~~Reformat and optimize existing code.~~

@@ -3,6 +3,7 @@ plugins {
     id("fabric-loom") apply false
     id("net.neoforged.moddev") apply false
     id("maven-publish")
+    id("me.modmuss50.mod-publish-plugin")
 }
 
 fun stringProp(name: String): String = property(name) as String
@@ -47,6 +48,7 @@ modstitch {
 
         replacementProperties.put("mod_sources", stringProp("mod.sources"))
         replacementProperties.put("mod_icon", stringProp("mod.icon"))
+        replacementProperties.put("neoforge_icon_property", if (stonecutter.eval(stonecutter.current.version, ">=26.3")) "iconFile" else "logoFile")
         replacementProperties.put("minecraft_dependency", stringProp("mod.minecraft_dependency"))
         replacementProperties.put("neoforge_minecraft_dependency", stringProp("mod.neoforge_minecraft_dependency"))
     }
@@ -126,6 +128,41 @@ publishing {
         create<MavenPublication>("mavenJava") {
             artifact(tasks.jar)
             artifact(tasks.named("sourcesJar"))
+        }
+    }
+}
+
+publishMods {
+    val modVersion = stringProp("mod.version")
+    val minecraftVersions = stringProp("publish.minecraft_versions")
+
+    file = modstitch.finalJarTask.flatMap { it.archiveFile }
+    displayName = "${stringProp("mod.name")} ${project.version}"
+    changelog = providers.environmentVariable("CHANGELOG").filter { it.isNotBlank() }.orElse(displayName)
+    type = if ("alpha" in modVersion) ALPHA else if ("beta" in modVersion) BETA else STABLE
+    modLoaders.add(loader)
+    dryRun = providers.environmentVariable("DRY_RUN").map { it != "false" }.orElse(true)
+
+    modrinth {
+        projectId = stringProp("publish.modrinth")
+        accessToken = providers.environmentVariable("MODRINTH_PUBLISH").filter { it.isNotBlank() }
+        minecraftVersionList(minecraftVersions)
+        environment = CLIENT_ONLY
+        requires("eclipseui")
+        if (loader == "fabric") {
+            requires("fabric-api")
+        }
+    }
+    curseforge {
+        projectId = stringProp("publish.curseforge")
+        accessToken = providers.environmentVariable("CURSEFORGE_PUBLISH").filter { it.isNotBlank() }
+        displayName = modstitch.finalJarTask.flatMap { it.archiveFileName }.map { it.removeSuffix(".jar") }
+        type = STABLE
+        minecraftVersionList(minecraftVersions)
+        client = true
+        requires("eclipseui")
+        if (loader == "fabric") {
+            requires("fabric-api")
         }
     }
 }

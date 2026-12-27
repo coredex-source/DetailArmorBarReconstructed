@@ -3,11 +3,15 @@ package com.redlimerl.detailab.loaders;
 import com.redlimerl.detailab.DetailArmorBar;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.PreparableReloadListener;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 
 public final class Platform {
@@ -15,6 +19,7 @@ public final class Platform {
     private static final List<Consumer<Minecraft>> CLIENT_TICK_HANDLERS = new ArrayList<>();
     private static final List<KeyMapping> KEY_MAPPINGS = new ArrayList<>();
     private static final List<PreparableReloadListener> RELOAD_LISTENERS = new ArrayList<>();
+    private static final Map<Identifier, Consumer<GuiGraphicsExtractor>> HUD_ELEMENTS = new LinkedHashMap<>();
 
     private Platform() {
     }
@@ -59,6 +64,19 @@ public final class Platform {
         *///?}
     }
 
+    public static void registerHudElement(Identifier id, Consumer<GuiGraphicsExtractor> renderer) {
+        HUD_ELEMENTS.put(id, renderer);
+        //? if fabric {
+        net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry.attachElementBefore(
+                net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements.MOB_EFFECTS, id,
+                //? if >=26.4 {
+                /*renderer::accept);
+                *///?} else {
+                (graphics, deltaTracker) -> renderer.accept(graphics));
+                //?}
+        //?}
+    }
+
     public static void registerClientTick(Consumer<Minecraft> handler) {
         CLIENT_TICK_HANDLERS.add(handler);
         //? if fabric {
@@ -76,6 +94,7 @@ public final class Platform {
     /*public static void registerNeoForgeEvents(net.neoforged.bus.api.IEventBus modEventBus) {
         modEventBus.addListener(Platform::registerNeoForgeReloadListeners);
         modEventBus.addListener(Platform::registerNeoForgeKeyMappings);
+        modEventBus.addListener(Platform::registerNeoForgeHudElements);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(Platform::onNeoForgeClientTick);
     }
 
@@ -90,6 +109,16 @@ public final class Platform {
             event.register(keyMapping);
         }
     }
+
+    //? if >=26.4 {
+    /^private static void registerNeoForgeHudElements(net.neoforged.neoforge.client.event.RegisterHudLayersEvent event) {
+        HUD_ELEMENTS.forEach((id, renderer) -> event.registerBelow(net.neoforged.neoforge.client.gui.VanillaHudLayers.EFFECTS, id, renderer::accept));
+    }
+    ^///?} else {
+    private static void registerNeoForgeHudElements(net.neoforged.neoforge.client.event.RegisterGuiLayersEvent event) {
+        HUD_ELEMENTS.forEach((id, renderer) -> event.registerBelow(net.neoforged.neoforge.client.gui.VanillaGuiLayers.EFFECTS, id, (graphics, deltaTracker) -> renderer.accept(graphics)));
+    }
+    //?}
 
     private static void onNeoForgeClientTick(net.neoforged.neoforge.client.event.ClientTickEvent.Post event) {
         runClientTick(Minecraft.getInstance());

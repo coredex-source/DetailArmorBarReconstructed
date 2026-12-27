@@ -37,8 +37,6 @@
     "context.detailarmorbar.toggle.netherites": "装备下界合金护甲时，护甲栏材质变为下界合金风格。",
     "option.detailarmorbar.toggle.thorns": "荆棘护甲栏",
     "context.detailarmorbar.toggle.thorns": "护甲有荆棘附魔时，在护甲栏显示荆棘覆盖。",
-    "option.detailarmorbar.toggle.durability": "低耐久警告",
-    "context.detailarmorbar.toggle.durability": "装备护甲耐久剩余8%及以下时显示警告效果。",
     "option.detailarmorbar.toggle.mending": "经验修补效果",
     "context.detailarmorbar.toggle.mending": "护甲通过经验修补修复时，在护甲栏显示修复效果。",
     "option.detailarmorbar.toggle.armor_types": "护甲类型栏",

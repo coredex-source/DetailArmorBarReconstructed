@@ -64,6 +64,10 @@ public class ConfigEnumType {
         }
     }
 
+    public enum DurabilityDisplay {
+        PERCENTAGE, REMAINING, REMAINING_AND_MAX
+    }
+
     public enum HudPosition {
         TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_RIGHT
     }
