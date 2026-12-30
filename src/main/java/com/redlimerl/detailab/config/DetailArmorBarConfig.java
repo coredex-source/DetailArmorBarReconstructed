@@ -3,6 +3,8 @@ package com.redlimerl.detailab.config;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.redlimerl.detailab.DetailArmorBar;
+import dev.eclipseui.api.hud.HudAnchor;
+import dev.eclipseui.api.hud.HudPlacement;
 
 import java.io.File;
 import java.io.IOException;
@@ -64,7 +66,6 @@ public class DetailArmorBarConfig {
         public boolean toggleEnchants = true;
         public boolean toggleArmorTypes = true;
         public boolean toggleThorns = true;
-        public boolean toggleDurability = true;
         public boolean toggleMending = true;
         public boolean toggleEmptyBar = true;
         public boolean toggleItemBar = true;
@@ -86,14 +87,12 @@ public class DetailArmorBarConfig {
         public Integer protectionColorFireArgb = 0x50D23800;
         @Deprecated
         public UniformColor uniformColorType = UniformColor.AQUA;
-        public int armorBarOffsetX = 0;
-        public int armorBarOffsetY = 0;
+        public HudPlacement armorBarPlacement = HudPlacement.auto();
         public boolean toggleArmorTrims = true;
         public boolean toggleDurabilityOverlay = false;
-        public HudPosition durabilityHudPosition = HudPosition.BOTTOM_LEFT;
-        public int durabilityHudOffsetX = 0;
-        public int durabilityHudOffsetY = 0;
-        public float durabilityHudScale = 1.0f;
+        public boolean toggleDurabilityHudHeldItems = false;
+        public DurabilityDisplay durabilityHudDisplay = DurabilityDisplay.PERCENTAGE;
+        public HudPlacement durabilityHudPlacement = HudPlacement.of(HudAnchor.BOTTOM_LEFT, 5, -9);
         public boolean toggleDurabilityNotifications = true;
         public boolean toggleRepeatedDurabilityNotifications = false;
         public boolean toggleDurabilitySoundNotification = true;
@@ -104,6 +103,13 @@ public class DetailArmorBarConfig {
         public boolean toggleThreshold10 = true;
         public boolean toggleThreshold5 = true;
         public boolean toggleInventoryOverlay = false;
+
+        private Integer armorBarOffsetX;
+        private Integer armorBarOffsetY;
+        private HudPosition durabilityHudPosition;
+        private Integer durabilityHudOffsetX;
+        private Integer durabilityHudOffsetY;
+        private Float durabilityHudScale;
 
         public int getUniformColorArgb() {
             if (uniformColorArgb == null) {
@@ -180,8 +186,48 @@ public class DetailArmorBarConfig {
             return new Color(getProtectionColorFireArgb(), true);
         }
 
+        private boolean migratePositions() {
+            var migrated = false;
+            if (armorBarOffsetX != null || armorBarOffsetY != null) {
+                armorBarPlacement = HudPlacement.auto().withOffset(orZero(armorBarOffsetX), orZero(armorBarOffsetY));
+                armorBarOffsetX = armorBarOffsetY = null;
+                migrated = true;
+            }
+            if (durabilityHudPosition != null || durabilityHudOffsetX != null || durabilityHudOffsetY != null || durabilityHudScale != null) {
+                var position = durabilityHudPosition != null ? durabilityHudPosition : HudPosition.BOTTOM_LEFT;
+                var scale = durabilityHudScale != null ? durabilityHudScale : 1.0f;
+                var right = position == HudPosition.TOP_RIGHT || position == HudPosition.BOTTOM_RIGHT;
+                var bottom = position == HudPosition.BOTTOM_LEFT || position == HudPosition.BOTTOM_RIGHT;
+                var x = right ? Math.round(44 * scale) - (int) (50 * scale) - 5 : 5;
+                var y = bottom ? -5 - (int) (4 * scale) : 5;
+                durabilityHudPlacement = new HudPlacement(
+                    HudAnchor.valueOf(position.name()), x + orZero(durabilityHudOffsetX), y + orZero(durabilityHudOffsetY), scale);
+                durabilityHudPosition = null;
+                durabilityHudOffsetX = durabilityHudOffsetY = null;
+                durabilityHudScale = null;
+                migrated = true;
+            }
+            return migrated;
+        }
+
+        private static int orZero(Integer value) {
+            return value != null ? value : 0;
+        }
+
         boolean replaceInvalidOptions() {
-            var invalid = false;
+            var invalid = migratePositions();
+            if (armorBarPlacement == null) {
+                armorBarPlacement = Options.DEFAULT.armorBarPlacement;
+                invalid = true;
+            }
+            if (durabilityHudPlacement == null) {
+                durabilityHudPlacement = Options.DEFAULT.durabilityHudPlacement;
+                invalid = true;
+            }
+            if (durabilityHudDisplay == null) {
+                durabilityHudDisplay = Options.DEFAULT.durabilityHudDisplay;
+                invalid = true;
+            }
             if (effectType == null) {
                 effectType = Options.DEFAULT.effectType;
                 invalid = true;

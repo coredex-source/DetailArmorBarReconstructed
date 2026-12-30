@@ -36,8 +36,6 @@
   "context.detailarmorbar.toggle.netherites": "네더라이트 갑옷을 장착할 시, 갑옷바에서 해당 부위는 네더라이트 갑옷 텍스쳐로 바뀝니다.",
   "option.detailarmorbar.toggle.thorns": "가시 갑옷바",
   "context.detailarmorbar.toggle.thorns": "장착한 갑옷에 가시 인챈트가 있다면 갑옷바에 가시 오버레이를 표시합니다.",
-  "option.detailarmorbar.toggle.durability": "내구도 경고",
-  "context.detailarmorbar.toggle.durability": "장착한 갑옷이 내구도가 8%이하라면 갑옷바에 경고 이펙트를 표시합니다.",
   "option.detailarmorbar.toggle.mending": "수선 효과",
   "context.detailarmorbar.toggle.mending": "수선에 의해서 장착한 갑옷이 수리될 경우, 갑옷바에 수선 이펙트를 표시합니다.",
   "option.detailarmorbar.toggle.armor_types": "종류별 갑옷바",

@@ -91,7 +91,7 @@ config="${mod_id}.overflowingbars.mixins.json"
 [[dependencies.${mod_id}]]
     modId="eclipseui"
     type="required"
-    versionRange="*"
+    versionRange="[1.1.0,)"
     ordering="NONE"
     side="CLIENT"
 
