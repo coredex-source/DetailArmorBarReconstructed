@@ -1,16 +1,18 @@
 package com.redlimerl.detailab.render;
 
 import com.redlimerl.detailab.DetailArmorBar;
-import com.redlimerl.detailab.api.DetailArmorBarAPI;
 import com.redlimerl.detailab.api.render.CustomArmorBar;
 import com.redlimerl.detailab.config.ConfigEnumType.Animation;
 import com.redlimerl.detailab.config.ConfigEnumType.DurabilityThreshold;
 import net.minecraft.resources.ResourceLocation;
 import com.redlimerl.detailab.config.ConfigEnumType.ProtectionEffect;
+import com.redlimerl.detailab.data.ArmorBarRegistry;
+import dev.eclipseui.EclipseUI;
+import dev.eclipseui.api.hud.PreviewItems;
+import dev.eclipseui.util.Dim2i;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.Gui;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
@@ -18,6 +20,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.resources.ResourceKey;
@@ -30,6 +33,7 @@ import java.util.*;
 import static com.redlimerl.detailab.DetailArmorBar.GUI_ARMOR_BAR;
 import static com.redlimerl.detailab.DetailArmorBar.getConfig;
 
+@SuppressWarnings("removal")
 public class ArmorBarRenderer {
     private static final class Tuple<A, B> {
         private final A a;
@@ -156,6 +160,11 @@ public class ArmorBarRenderer {
 
     private static final Set<ResourceLocation> EQUIPMENT_ARMOR_MODIFIER_IDS = new HashSet<>();
 
+    private static CustomArmorBar getArmorBar(ItemStack itemStack) {
+        CustomArmorBar armorBar = getConfig().getOptions().toggleArmorTypes ? ArmorBarRegistry.getArmorBar(itemStack.getItem()) : null;
+        return armorBar != null ? armorBar : CustomArmorBar.DEFAULT;
+    }
+
     private static List<Tuple<ItemStack, CustomArmorBar>> getArmorPoints(Player player) {
         ArrayList<Tuple<ItemStack, CustomArmorBar>> armorPoints = new ArrayList<>();
         ArrayList<Tuple<ItemStack, CustomArmorBar>> itemPoints = new ArrayList<>();
@@ -171,9 +180,7 @@ public class ArmorBarRenderer {
             var armorModifier = ArmorBarUtils.getArmorModifier(itemStack, slot);
             if (armorModifier != null) {
                 // Handle regular armor items (assign a type based on their material)
-                CustomArmorBar barData = getConfig().getOptions().toggleArmorTypes
-                    ? DetailArmorBarAPI.getArmorBarList().getOrDefault(itemStack.getItem(), CustomArmorBar.DEFAULT)
-                    : CustomArmorBar.DEFAULT;
+                CustomArmorBar barData = getArmorBar(itemStack);
 
                 int defense = (int) armorModifier.amount();
                 equippedArmorModifierIds.add(armorModifier.id());
@@ -183,7 +190,8 @@ public class ArmorBarRenderer {
             }
 
             // Special items (equippable with effects not described by the attribute system).
-            if (getConfig().getOptions().toggleItemBar && DetailArmorBarAPI.getItemBarList().containsKey(itemStack.getItem())) {
+            CustomArmorBar itemBar = getConfig().getOptions().toggleItemBar ? ArmorBarRegistry.getItemBar(itemStack.getItem()) : null;
+            if (itemBar != null) {
                 // Only show items on the bar if they are equipped to the correct slot.
                 if (itemStack.getItem() instanceof ArmorItem armorItem) {
                     if (armorItem.getEquipmentSlot() != slot) { continue; }
@@ -191,8 +199,7 @@ public class ArmorBarRenderer {
                     continue;
                 }
 
-                var barData = DetailArmorBarAPI.getItemBarList().get(itemStack.getItem());
-                var pair = new Tuple<>(itemStack, barData);
+                var pair = new Tuple<>(itemStack, itemBar);
                 if(getConfig().getOptions().toggleSortSpecialItem){ // add later
                     itemPoints.add(pair); // left half
                     itemPoints.add(pair); // right half
@@ -241,6 +248,18 @@ public class ArmorBarRenderer {
     private static final int ARMOR_POINTS_PER_ROW = 20;
     private static final int ARMOR_SLOTS_PER_ROW = 10;
     private static final int ARMOR_ROW_HEIGHT = 10;
+    public static final int WIDTH = ARMOR_SLOTS_PER_ROW * 8 + 1;
+    public static final int HEIGHT = 9;
+    private static final int DEFAULT_DISTANCE_TO_BOTTOM = 49;
+    private static int vanillaDistanceToBottom = DEFAULT_DISTANCE_TO_BOTTOM;
+    private static final Map<Item, Integer> PREVIEW_ARMOR = new LinkedHashMap<>();
+
+    static {
+        PREVIEW_ARMOR.put(Items.NETHERITE_BOOTS, 3);
+        PREVIEW_ARMOR.put(Items.DIAMOND_LEGGINGS, 6);
+        PREVIEW_ARMOR.put(Items.NETHERITE_CHESTPLATE, 8);
+        PREVIEW_ARMOR.put(Items.DIAMOND_HELMET, 3);
+    }
 
     private boolean hasSameProtectionEnchantments(Iterable<ItemStack> equipment) {
         if (!getConfig().getOptions().toggleUniformColor) {
@@ -288,11 +307,11 @@ public class ArmorBarRenderer {
         return baseYPos - (rowIndex * ARMOR_ROW_HEIGHT);
     }
 
-    private int getArmorSlotX(int screenWidth, int slotIndex, boolean inverseSlotOrder) {
+    private int getArmorSlotX(int barX, int slotIndex, boolean inverseSlotOrder) {
         if (inverseSlotOrder) {
-            return screenWidth + (ARMOR_SLOTS_PER_ROW - 1 - slotIndex) * 8;
+            return barX + (ARMOR_SLOTS_PER_ROW - 1 - slotIndex) * 8;
         }
-        return screenWidth + slotIndex * 8;
+        return barX + slotIndex * 8;
     }
 
     private boolean isRightHalf(boolean secondPoint, boolean inverseSlotOrder) {
@@ -303,32 +322,57 @@ public class ArmorBarRenderer {
         return isRightHalf(secondPoint, inverseSlotOrder) ? 1 : 2;
     }
 
-    public void render(GuiGraphics context, Player player, int y_base) {
+    /**
+     * Draws the armor bar where the player placed it.
+     *
+     * @param y Where the game would draw the armor bar
+     */
+    public void render(GuiGraphics context, Player player, int y) {
+        vanillaDistanceToBottom = context.guiHeight() - y;
+        if (EclipseUI.isHudEditorOpen()) {
+            return;
+        }
+
         var options = getConfig().getOptions();
-        
-        var armorItems = ArmorBarUtils.getArmorItems(player);
-        var generic = getEnchantLevel(armorItems, Enchantments.PROTECTION);
-        var projectile = getEnchantLevel(armorItems, Enchantments.PROJECTILE_PROTECTION);
-        var explosive = getEnchantLevel(armorItems, Enchantments.BLAST_PROTECTION);
-        var fire = getEnchantLevel(armorItems, Enchantments.FIRE_PROTECTION);
-        var protectArr = new int[] { generic.level + generic.count, projectile.level, explosive.level, fire.level, 0 };
         var armorPoints = getArmorPoints(player);
         if (!options.toggleArmorOverflow && armorPoints.size() > ARMOR_POINTS_PER_ROW) {
             armorPoints = armorPoints.subList(0, ARMOR_POINTS_PER_ROW);
         }
-        var thorns = getEnchantLevel(armorItems, Enchantments.THORNS);
-
-        var totalArmorPoint = armorPoints.size();
-        var totalEnchants = Arrays.stream(protectArr).sum();
 
         // Hide armor bar completely when no armor is worn to maintain vanilla parity
-        if (totalArmorPoint == 0 && options.toggleHideBarWithoutArmor) {
+        if (armorPoints.isEmpty() && options.toggleHideBarWithoutArmor) {
             return;
         }
 
-        var screenWidth = client.getWindow().getGuiScaledWidth() / 2 - 91 + options.armorBarOffsetX;
-        var baseYPos = y_base + options.armorBarOffsetY;
-        boolean stackArmorBars = options.toggleStackArmorBars && totalArmorPoint > ARMOR_POINTS_PER_ROW;
+        var points = armorPoints;
+        int renderedArmorRows = getRenderedArmorRows(points.size(), shouldStackArmorBars(points.size()));
+        int height = HEIGHT + Math.max(0, renderedArmorRows - 1) * ARMOR_ROW_HEIGHT;
+        options.armorBarPlacement.render(context, WIDTH, height, ArmorBarRenderer::getVanillaPosition,
+            graphics -> renderArmorBar(graphics, ArmorBarUtils.getArmorItems(player), points, height - HEIGHT));
+    }
+
+    public void renderPreview(GuiGraphics context) {
+        var armorPoints = new ArrayList<Tuple<ItemStack, CustomArmorBar>>();
+        PREVIEW_ARMOR.forEach((item, defense) -> {
+            var itemStack = PreviewItems.of(item);
+            armorPoints.addAll(Collections.nCopies(defense, new Tuple<>(itemStack, getArmorBar(itemStack))));
+        });
+        renderArmorPoints(context, armorPoints, 0, 0);
+    }
+
+    public static Dim2i getVanillaPosition(int screenWidth, int screenHeight, int width, int height) {
+        int distanceToBottom = Minecraft.getInstance().player != null ? vanillaDistanceToBottom : DEFAULT_DISTANCE_TO_BOTTOM;
+        return Dim2i.ofPosition(screenWidth / 2 - 91, screenHeight - distanceToBottom + HEIGHT - height);
+    }
+
+    private boolean shouldStackArmorBars(int totalArmorPoint) {
+        return getConfig().getOptions().toggleStackArmorBars && totalArmorPoint > ARMOR_POINTS_PER_ROW;
+    }
+
+    private void renderArmorPoints(GuiGraphics context, List<Tuple<ItemStack, CustomArmorBar>> armorPoints, int barX, int baseYPos) {
+        var options = getConfig().getOptions();
+        var totalArmorPoint = armorPoints.size();
+        boolean stackArmorBars = shouldStackArmorBars(totalArmorPoint);
         int totalArmorRows = totalArmorPoint > 0 ? Mth.ceil(totalArmorPoint / (float) ARMOR_POINTS_PER_ROW) : 0;
         int renderedArmorRows = getRenderedArmorRows(totalArmorPoint, stackArmorBars);
         int overflowRowCount = Math.max(0, totalArmorRows - 1);
@@ -336,11 +380,11 @@ public class ArmorBarRenderer {
         // Render empty armor bar if no armor is worn but toggleEmptyBar is true
         if (totalArmorPoint == 0 && options.toggleEmptyBar) {
             for (int count = 0; count < ARMOR_SLOTS_PER_ROW; count++) {
-                int xPos = getArmorSlotX(screenWidth, count, options.toggleInverseSlot);
+                int xPos = getArmorSlotX(barX, count, options.toggleInverseSlot);
                 CustomArmorBar.EMPTY.draw(ItemStack.EMPTY, context, xPos, baseYPos, false, false);
             }
         }
-        
+
         //Default
         if (totalArmorPoint > 0) {
             for (int rowIndex = 0; rowIndex < renderedArmorRows; rowIndex++) {
@@ -349,14 +393,14 @@ public class ArmorBarRenderer {
                 int rowYPos = getArmorRowY(baseYPos, rowIndex);
 
                 for (int count = 0; count < ARMOR_SLOTS_PER_ROW; count++) {
-                    int xPos = getArmorSlotX(screenWidth, count, options.toggleInverseSlot);
+                    int xPos = getArmorSlotX(barX, count, options.toggleInverseSlot);
                     int armorIndex = rowStart + count * 2;
                     int nextArmorIndex = armorIndex + 1;
 
                     if (nextArmorIndex < rowEnd) {
                         Tuple<ItemStack, CustomArmorBar> am1 = armorPoints.get(armorIndex);
                         Tuple<ItemStack, CustomArmorBar> am2 = armorPoints.get(nextArmorIndex);
-                        if (am1.getB() == am2.getB()) {
+                        if (am1.getB().looksLike(am1.getA(), am2.getB(), am2.getA())) {
                             am1.getB().draw(am1.getA(), context, xPos, rowYPos, false, false);
                         } else {
                             am2.getB().draw(am2.getA(), context, xPos, rowYPos, true, isRightHalf(true, options.toggleInverseSlot));
@@ -382,14 +426,33 @@ public class ArmorBarRenderer {
                 for (int i = 0; i < overflowRowCount; i++) {
                     int overflowXPos;
                     if (options.toggleInverseOverflowIcon) {
-                        overflowXPos = screenWidth + 79 + ((overflowRowCount - i) * 3);
+                        overflowXPos = barX + 79 + ((overflowRowCount - i) * 3);
                     } else {
-                        overflowXPos = screenWidth - 7 - ((overflowRowCount - i) * 3);
+                        overflowXPos = barX - 7 - ((overflowRowCount - i) * 3);
                     }
                     CustomArmorBar.DEFAULT.draw(ItemStack.EMPTY, context, overflowXPos, baseYPos, false, false);
                 }
             }
         }
+    }
+
+    private void renderArmorBar(GuiGraphics context, List<ItemStack> armorItems, List<Tuple<ItemStack, CustomArmorBar>> armorPoints, int baseYPos) {
+        var options = getConfig().getOptions();
+        int barX = 0;
+
+        var generic = getEnchantLevel(armorItems, Enchantments.PROTECTION);
+        var projectile = getEnchantLevel(armorItems, Enchantments.PROJECTILE_PROTECTION);
+        var explosive = getEnchantLevel(armorItems, Enchantments.BLAST_PROTECTION);
+        var fire = getEnchantLevel(armorItems, Enchantments.FIRE_PROTECTION);
+        var protectArr = new int[] { generic.level + generic.count, projectile.level, explosive.level, fire.level, 0 };
+        var thorns = getEnchantLevel(armorItems, Enchantments.THORNS);
+
+        var totalArmorPoint = armorPoints.size();
+        var totalEnchants = Arrays.stream(protectArr).sum();
+        boolean stackArmorBars = shouldStackArmorBars(totalArmorPoint);
+        int renderedArmorRows = getRenderedArmorRows(totalArmorPoint, stackArmorBars);
+
+        renderArmorPoints(context, armorPoints, barX, baseYPos);
 
         // Armor Trim Overlay
         if (options.toggleArmorTrims && totalArmorPoint > 0) {
@@ -399,7 +462,7 @@ public class ArmorBarRenderer {
                 int rowYPos = getArmorRowY(baseYPos, rowIndex);
 
                 for (int count = 0; count < ARMOR_SLOTS_PER_ROW; count++) {
-                    int xPos = getArmorSlotX(screenWidth, count, options.toggleInverseSlot);
+                    int xPos = getArmorSlotX(barX, count, options.toggleInverseSlot);
                     int armorIndex = rowStart + count * 2;
                     int nextArmorIndex = armorIndex + 1;
                     boolean hasFirstPoint = armorIndex < rowEnd;
@@ -436,11 +499,6 @@ public class ArmorBarRenderer {
             }
         }
 
-        // Durability HUD - shows armor icons with durability percentages in bottom left corner
-        if (options.toggleDurabilityOverlay) {
-            renderDurabilityHUD(context, player);
-        }
-
         //Mending Color
         if (options.toggleMending && totalArmorPoint != 0) {
             var mendingTime = DetailArmorBar.getTicks() - LAST_MENDING;
@@ -454,7 +512,7 @@ public class ArmorBarRenderer {
                         int rowYPos = getArmorRowY(baseYPos, rowIndex);
 
                         for (int count = 0; count < ARMOR_SLOTS_PER_ROW; count++) {
-                            int xPos = getArmorSlotX(screenWidth, count, options.toggleInverseSlot);
+                            int xPos = getArmorSlotX(barX, count, options.toggleInverseSlot);
                             int armorIndex = rowStart + count * 2;
 
                             if (armorIndex >= rowEnd) {
@@ -513,7 +571,7 @@ public class ArmorBarRenderer {
                     int displayedArmorIcons = Math.min(ARMOR_SLOTS_PER_ROW, (int) Math.ceil((rowEnd - rowStart) / 2.0));
 
                     for (int count = 0; count < displayedArmorIcons; count++) {
-                        int xPos = getArmorSlotX(screenWidth, count, options.toggleInverseSlot);
+                        int xPos = getArmorSlotX(barX, count, options.toggleInverseSlot);
                         int armorIndex = rowStart + count * 2;
                         int nextArmorIndex = armorIndex + 1;
                         boolean hasFirstPoint = armorIndex < rowEnd;
@@ -607,7 +665,7 @@ public class ArmorBarRenderer {
 
                     int rowIndex = stackArmorBars ? count / ARMOR_SLOTS_PER_ROW : 0;
                     int slotIndex = count % ARMOR_SLOTS_PER_ROW;
-                    int xPos = getArmorSlotX(screenWidth, slotIndex, options.toggleInverseSlot);
+                    int xPos = getArmorSlotX(barX, slotIndex, options.toggleInverseSlot);
                     int rowYPos = getArmorRowY(baseYPos, rowIndex);
                     
                     if (count * 2 + 1 < totalEnchants) {
@@ -652,7 +710,7 @@ public class ArmorBarRenderer {
                     int displayedArmorIcons = Math.min(ARMOR_SLOTS_PER_ROW, (int) Math.ceil((rowEnd - rowStart) / 2.0));
 
                     for (int count = 0; count < displayedArmorIcons; count++) {
-                        int xPos = getArmorSlotX(screenWidth, count, options.toggleInverseSlot);
+                        int xPos = getArmorSlotX(barX, count, options.toggleInverseSlot);
                         int armorIndex = rowStart + count * 2;
                         int nextArmorIndex = armorIndex + 1;
                         boolean hasFirstPoint = armorIndex < rowEnd;
@@ -697,7 +755,7 @@ public class ArmorBarRenderer {
 
                     int rowIndex = stackArmorBars ? count / ARMOR_SLOTS_PER_ROW : 0;
                     int slotIndex = count % ARMOR_SLOTS_PER_ROW;
-                    int xPos = getArmorSlotX(screenWidth, slotIndex, options.toggleInverseSlot);
+                    int xPos = getArmorSlotX(barX, slotIndex, options.toggleInverseSlot);
                     int rowYPos = getArmorRowY(baseYPos, rowIndex);
                     
                     if (count * 2 + 1 < thorns.level) {
@@ -714,7 +772,7 @@ public class ArmorBarRenderer {
             drawDurabilityNotificationEffect(
                 context,
                 armorPoints,
-                screenWidth,
+                barX,
                 baseYPos,
                 renderedArmorRows,
                 totalArmorPoint,
@@ -832,7 +890,7 @@ public class ArmorBarRenderer {
 
     private void drawDurabilityNotificationEffect(GuiGraphics context,
                                                   List<Tuple<ItemStack, CustomArmorBar>> armorPoints,
-                                                  int screenWidth,
+                                                  int barX,
                                                   int baseYPos,
                                                   int renderedArmorRows,
                                                   int totalArmorPoint,
@@ -847,7 +905,7 @@ public class ArmorBarRenderer {
             int maxSlots = Math.min(ARMOR_SLOTS_PER_ROW, (int) Math.ceil((rowEnd - rowStart) / 2.0));
 
             for (int count = 0; count < maxSlots; count++) {
-                int xPos = getArmorSlotX(screenWidth, count, options.toggleInverseSlot);
+                int xPos = getArmorSlotX(barX, count, options.toggleInverseSlot);
                 int armorIndex = rowStart + count * 2;
                 int nextArmorIndex = armorIndex + 1;
                 boolean hasFirst = armorIndex < rowEnd;
@@ -971,134 +1029,5 @@ public class ArmorBarRenderer {
         int v = 0;
         ResourceLocation textureId = ArmorTrimHandler.getColoredTexture(material);
         InGameDrawer.drawTexture(textureId, context, x, y, u, v, 18, 18, Color.WHITE, isMirror);
-    }
-
-    /**
-     * Renders a durability HUD in the bottom left corner of the screen.
-     * Shows each equipped armor piece with its icon and durability percentage.
-     * Format:
-     * [helmet_icon] 100%
-     * [chestplate_icon] 100%
-     * [leggings_icon] 100%
-     * [boots_icon] 100%
-     *
-     * @param context The draw context
-     * @param player The player whose armor to display
-     */
-    private void renderDurabilityHUD(GuiGraphics context, Player player) {
-        int screenWidth = client.getWindow().getGuiScaledWidth();
-        int screenHeight = client.getWindow().getGuiScaledHeight();
-        float scale = getConfig().getOptions().durabilityHudScale;
-        var position = getConfig().getOptions().durabilityHudPosition;
-        
-        // Calculate base position based on preset
-        int baseX, baseY;
-        boolean renderUpward; // Whether to render items going upward or downward
-        
-        int padding = 5; // Padding from screen edges
-        int hudWidth = (int)(50 * scale); // Approximate width of icon + text
-        int hudHeight = (int)(18 * 4 * scale); // Max height for 4 armor pieces
-        
-        switch (position) {
-            case TOP_LEFT:
-                baseX = padding;
-                baseY = padding;
-                renderUpward = false;
-                break;
-            case TOP_RIGHT:
-                baseX = screenWidth - hudWidth - padding;
-                baseY = padding;
-                renderUpward = false;
-                break;
-            case BOTTOM_RIGHT:
-                baseX = screenWidth - hudWidth - padding;
-                baseY = screenHeight - padding;
-                renderUpward = true;
-                break;
-            case BOTTOM_LEFT:
-            default:
-                baseX = padding;
-                baseY = screenHeight - padding;
-                renderUpward = true;
-                break;
-        }
-        
-        // Apply user offsets
-        baseX += getConfig().getOptions().durabilityHudOffsetX;
-        baseY += getConfig().getOptions().durabilityHudOffsetY;
-        
-        int yOffset = 0; // Relative offset from base position
-        
-        // Equipment slots in order from bottom to top: boots, leggings, chestplate, helmet
-        EquipmentSlot[] armorSlots = { EquipmentSlot.FEET, EquipmentSlot.LEGS, EquipmentSlot.CHEST, EquipmentSlot.HEAD };
-        
-        // Fixed spacing - icon is 16x16, add gap based on scale
-        int iconSize = 16;
-        int gap = (int)(4 * scale); // Gap between items scales with size
-        int spacing = iconSize + gap;
-        int textXOffset = iconSize + 4; // Text offset from icon
-        int textYOffset = 4; // Center text vertically with icon
-        
-        for (EquipmentSlot slot : armorSlots) {
-            ItemStack itemStack = player.getItemBySlot(slot);
-            
-            if (!itemStack.isEmpty() && itemStack.getMaxDamage() > 0) {
-                // Calculate durability percentage
-                float durabilityPercent = 1.0f - ((float)itemStack.getDamageValue() / itemStack.getMaxDamage());
-                int percentage = Math.round(durabilityPercent * 100);
-                
-                // Move for this item based on render direction
-                if (renderUpward) {
-                    yOffset -= spacing;
-                }
-                
-                // Calculate actual positions
-                int xPos = baseX;
-                int yPos = baseY + yOffset;
-                
-                // Draw the item icon (16x16)
-                context.renderItem(itemStack, xPos, yPos);
-                
-                // Calculate color based on durability
-                int textColor = getDurabilityColor(durabilityPercent);
-                
-                // Draw the percentage text next to the icon
-                String text = percentage + "%";
-                context.drawString(client.font, text, xPos + textXOffset, yPos + textYOffset, textColor, true);
-                
-                // Move down if rendering downward
-                if (!renderUpward) {
-                    yOffset += spacing;
-                }
-            }
-        }
-    }
-    
-    /**
-     * Gets the color for durability text based on percentage.
-     * White (100%) -> Yellow (50%) -> Red (0%)
-     *
-     * @param durabilityPercent Durability percentage (0.0 to 1.0)
-     * @return ARGB color value
-     */
-    private int getDurabilityColor(float durabilityPercent) {
-        int red, green, blue;
-        
-        if (durabilityPercent > 0.5f) {
-            // White to Yellow transition (100% to 50%)
-            // White (255,255,255) -> Yellow (255,255,0)
-            float t = (durabilityPercent - 0.5f) * 2; // 1.0 at 100%, 0.0 at 50%
-            red = 255;
-            green = 255;
-            blue = (int)(255 * t);
-        } else {
-            // Yellow to Red transition (50% to 0%)
-            // Yellow (255,255,0) -> Red (255,0,0)
-            float t = durabilityPercent * 2; // 1.0 at 50%, 0.0 at 0%
-            red = 255;
-            green = (int)(255 * t);
-            blue = 0;
-        }
-        return (255 << 24) | (red << 16) | (green << 8) | blue; // ARGB format
     }
 }

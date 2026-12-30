@@ -11,6 +11,8 @@ Detail Armor Bar for 1.21.5+
 - Added animation speed to aura mode.
 - Added none for enchantment overlay config options.
 - Thorns overlay alignment - When using aligned mode, thorns overlay aligns with actual armor pieces.
+- HUD layout editor - Drag the armor bar and the durability HUD anywhere on the screen and resize them.
+- Durability HUD - Shows the durability of your armor and held items as a percentage or as numbers.
 - And many more..
 
 # Disclaimer for mod devs:
@@ -24,16 +26,16 @@ The following has been changed in the API that may affect mods:
 - ~~Add durability notifications.~~
 - ~~Add armor trim overlay.~~
 - ~~Add resource reload listener to refresh texture caches when resource packs change.~~
-- Reformat the config screen (Possible inheretence from sodium).
-- Rework the offset/positioning system.
-- Add inventory overlay for displaying armor protection type.
-- Add a durability overlay (will not be on the bar itself but somewhat like other armor hud mods unless I can pack it in there without making the bar too bloated).
+- ~~Reformat the config screen.~~
+- ~~Rework the offset/positioning system.~~
+- ~~Add inventory overlay for displaying armor protection type.~~
+- ~~Add a durability overlay (will not be on the bar itself but somewhat like other armor hud mods unless I can pack it in there without making the bar too bloated).~~
 - Add a config for modern armor bar (Shows respective textures instead of all chestplates).
-- Reformat and optimize existing code.
-- Add a modern DABR API. (Will eventually replace the existing API)
+- ~~Reformat and optimize existing code.~~
 - Allow for more customization.
 
 # To-Do (for version 6.0.0):
+- Add a modern DABR API. (Will replace the existing API)
 - Add render support to the mod and the API that can dynamically fetch textures and colors to form a armor texture for modded and/or vanilla sets.
 - Keep the png based texture loading system to maintain compatibility with existing resource packs and for the polished vanilla textures as dynamic loading will extract grayscale textures and repaint them which may or may not look unpolished.
 - Load trim palettes dynamically from `textures/trims/color_palettes/<material>.png` for automatic mod compatibility.
@@ -43,6 +45,7 @@ The following has been changed in the API that may affect mods:
 
 # API:
 - Should work with some changes to the mods which use the API.
+- The Java API (v1) is deprecated since 5.5.0 and will be removed in 6.0.0. Use JSON files in a resource pack or in your mod instead, like in the [example resource pack](example_resourcepack/assets/detailab/armor_bar).
 eg. GildedArmor [CurseForge](https://www.curseforge.com/minecraft/mc-mods/gildedarmor) [Modrinth](https://modrinth.com/mod/gildedarmor)
 
 # Modded armor set support:

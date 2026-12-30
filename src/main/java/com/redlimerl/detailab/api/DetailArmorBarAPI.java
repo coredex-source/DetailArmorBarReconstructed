@@ -1,11 +1,17 @@
 package com.redlimerl.detailab.api;
 
 import com.redlimerl.detailab.api.render.CustomArmorBar;
+import com.redlimerl.detailab.compat.DeprecatedApiUsage;
 import com.redlimerl.detailab.data.ArmorBarLoader;
+import com.redlimerl.detailab.data.ArmorBarRegistry;
 import net.minecraft.world.item.Item;
-import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * @deprecated This is part of the v1 API, which will be removed in 6.0.0. Icons can be added with JSON files instead.
+ */
+@Deprecated(since = "5.5.0", forRemoval = true)
+@SuppressWarnings("removal")
 public class DetailArmorBarAPI {
     public static ArmorBarBuilder customArmorBarBuilder() {
         return new ArmorBarBuilder();
@@ -14,21 +20,23 @@ public class DetailArmorBarAPI {
         return new ItemBarBuilder();
     }
 
-    public static final ArmorBarLoader LOADER = new ArmorBarLoader();
-    static HashMap<Item, CustomArmorBar> staticArmorList = new HashMap<>();
-    static HashMap<Item, CustomArmorBar> staticItemList = new HashMap<>();
+    public static final ArmorBarLoader LOADER = ArmorBarRegistry.LOADER;
 
     public static Map<Item, CustomArmorBar> getArmorBarList() {
-        return LOADER.isLoaded() ? LOADER.getArmorList() : staticArmorList;
+        DeprecatedApiUsage.report();
+        return LOADER.isLoaded() ? LOADER.getArmorList() : ArmorBarRegistry.getStaticArmorBars();
     }
     public static Map<Item, CustomArmorBar> getItemBarList() {
-        return LOADER.isLoaded() ? LOADER.getItemList() : staticItemList;
+        DeprecatedApiUsage.report();
+        return LOADER.isLoaded() ? LOADER.getItemList() : ArmorBarRegistry.getStaticItemBars();
     }
 
     public static Map<Item, CustomArmorBar> getStaticArmorBarList() {
-        return staticArmorList;
+        DeprecatedApiUsage.report();
+        return ArmorBarRegistry.getStaticArmorBars();
     }
     public static Map<Item, CustomArmorBar> getStaticItemBarList() {
-        return staticItemList;
+        DeprecatedApiUsage.report();
+        return ArmorBarRegistry.getStaticItemBars();
     }
 }
