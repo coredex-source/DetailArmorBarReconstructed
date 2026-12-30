@@ -1,12 +1,12 @@
 package com.redlimerl.detailab.render;
 
 import com.redlimerl.detailab.DetailArmorBar;
-import com.redlimerl.detailab.api.DetailArmorBarAPI;
 import com.redlimerl.detailab.api.render.CustomArmorBar;
 import com.redlimerl.detailab.config.ConfigEnumType.Animation;
 import com.redlimerl.detailab.config.ConfigEnumType.DurabilityThreshold;
 import net.minecraft.resources.Identifier;
 import com.redlimerl.detailab.config.ConfigEnumType.ProtectionEffect;
+import com.redlimerl.detailab.data.ArmorBarRegistry;
 import dev.eclipseui.EclipseUI;
 import dev.eclipseui.api.hud.PreviewItems;
 import dev.eclipseui.util.Dim2i;
@@ -37,6 +37,7 @@ import java.util.*;
 import static com.redlimerl.detailab.DetailArmorBar.GUI_ARMOR_BAR;
 import static com.redlimerl.detailab.DetailArmorBar.getConfig;
 
+@SuppressWarnings("removal")
 public class ArmorBarRenderer {
     private static final class Tuple<A, B> {
         private final A a;
@@ -164,9 +165,8 @@ public class ArmorBarRenderer {
     private static final Set<Identifier> EQUIPMENT_ARMOR_MODIFIER_IDS = new HashSet<>();
 
     private static CustomArmorBar getArmorBar(ItemStack itemStack) {
-        return getConfig().getOptions().toggleArmorTypes
-            ? DetailArmorBarAPI.getArmorBarList().getOrDefault(itemStack.getItem(), CustomArmorBar.DEFAULT)
-            : CustomArmorBar.DEFAULT;
+        CustomArmorBar armorBar = getConfig().getOptions().toggleArmorTypes ? ArmorBarRegistry.getArmorBar(itemStack.getItem()) : null;
+        return armorBar != null ? armorBar : CustomArmorBar.DEFAULT;
     }
 
     private static List<Tuple<ItemStack, CustomArmorBar>> getArmorPoints(Player player) {
@@ -198,13 +198,13 @@ public class ArmorBarRenderer {
             }
 
             // Special items (equippable with effects not described by the attribute system).
-            if (getConfig().getOptions().toggleItemBar && DetailArmorBarAPI.getItemBarList().containsKey(itemStack.getItem())) {
+            CustomArmorBar itemBar = getConfig().getOptions().toggleItemBar ? ArmorBarRegistry.getItemBar(itemStack.getItem()) : null;
+            if (itemBar != null) {
                 // Only show items on the bar if they are unequippable or equipped to the correct slot.
                 var equippableComponent = itemStack.get(DataComponents.EQUIPPABLE);
                 if(!(equippableComponent == null || equippableComponent.slot() == slot)){ continue; }
 
-                var barData = DetailArmorBarAPI.getItemBarList().get(itemStack.getItem());
-                var pair = new Tuple<>(itemStack, barData);
+                var pair = new Tuple<>(itemStack, itemBar);
                 if(getConfig().getOptions().toggleSortSpecialItem){ // add later
                     itemPoints.add(pair); // left half
                     itemPoints.add(pair); // right half
@@ -409,7 +409,7 @@ public class ArmorBarRenderer {
                     if (nextArmorIndex < rowEnd) {
                         Tuple<ItemStack, CustomArmorBar> am1 = armorPoints.get(armorIndex);
                         Tuple<ItemStack, CustomArmorBar> am2 = armorPoints.get(nextArmorIndex);
-                        if (am1.getB() == am2.getB()) {
+                        if (am1.getB().looksLike(am1.getA(), am2.getB(), am2.getA())) {
                             am1.getB().draw(am1.getA(), context, xPos, rowYPos, false, false);
                         } else {
                             am2.getB().draw(am2.getA(), context, xPos, rowYPos, true, isRightHalf(true, options.toggleInverseSlot));

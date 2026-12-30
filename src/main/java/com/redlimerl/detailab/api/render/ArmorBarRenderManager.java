@@ -9,6 +9,11 @@ import org.jetbrains.annotations.NotNull;
 
 import java.awt.Color;
 
+/**
+ * @deprecated This is part of the v1 API, which will be removed in 6.0.0. Icons can be added with JSON files instead.
+ */
+@Deprecated(since = "5.5.0", forRemoval = true)
+@SuppressWarnings("removal")
 public class ArmorBarRenderManager implements BarRenderManager {
 
     private static final Texture DEFAULT_OUTLINE = new Texture(DetailArmorBar.GUI_ARMOR_BAR, 128, 128, new TextureOffset(9, 0));

@@ -1,12 +1,12 @@
 package com.redlimerl.detailab;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import com.redlimerl.detailab.api.DetailArmorBarAPI;
 import com.redlimerl.detailab.api.render.ArmorBarRenderManager;
 import com.redlimerl.detailab.api.render.ItemBarRenderManager;
 import com.redlimerl.detailab.api.render.TextureOffset;
 import com.redlimerl.detailab.compat.ModCompatibility;
 import com.redlimerl.detailab.config.DetailArmorBarConfig;
+import com.redlimerl.detailab.data.ArmorBarRegistry;
 import com.redlimerl.detailab.loaders.Platform;
 import com.redlimerl.detailab.render.DurabilityHud;
 import com.redlimerl.detailab.screen.OptionsScreen;
@@ -22,6 +22,7 @@ import java.awt.*;
 import java.io.File;
 import java.nio.file.Path;
 
+@SuppressWarnings("removal")
 public class DetailArmorBar {
 
     public static Logger LOGGER = LogManager.getLogger("DetailArmorBar");
@@ -52,7 +53,7 @@ public class DetailArmorBar {
     }
 
     public static void initializeClient() {
-        Platform.registerResourceReloadListener(DetailArmorBarAPI.LOADER);
+        Platform.registerResourceReloadListener(ArmorBarRegistry.LOADER);
 
         Platform.registerHudElement(Identifier.fromNamespaceAndPath(MOD_ID, "durability_hud"), DurabilityHud::render);
 
@@ -84,63 +85,63 @@ public class DetailArmorBar {
         TextureOffset outline = new TextureOffset(9, 0);
         TextureOffset outlineHalf = new TextureOffset(27, 0);
 
-        DetailArmorBarAPI.customArmorBarBuilder().armor(Items.NETHERITE_CHESTPLATE, Items.NETHERITE_HELMET, Items.NETHERITE_LEGGINGS, Items.NETHERITE_BOOTS)
-                .render((ItemStack itemStack) ->
+        ArmorBarRegistry.registerDefaultArmor((ItemStack itemStack) ->
             new ArmorBarRenderManager(GUI_ARMOR_BAR, 128, 128,
-                    new TextureOffset(9, 9 + isVanillaTexture()), new TextureOffset(0, 9 + isVanillaTexture()), outline, outlineHalf)
-        ).register();
+                    new TextureOffset(9, 9 + isVanillaTexture()), new TextureOffset(0, 9 + isVanillaTexture()), outline, outlineHalf),
+            Items.NETHERITE_CHESTPLATE, Items.NETHERITE_HELMET, Items.NETHERITE_LEGGINGS, Items.NETHERITE_BOOTS
+        );
 
-        DetailArmorBarAPI.customArmorBarBuilder().armor(Items.DIAMOND_HELMET, Items.DIAMOND_LEGGINGS, Items.DIAMOND_CHESTPLATE, Items.DIAMOND_BOOTS)
-                .render((ItemStack itemStack) ->
+        ArmorBarRegistry.registerDefaultArmor((ItemStack itemStack) ->
             new ArmorBarRenderManager(GUI_ARMOR_BAR, 128, 128,
-                    new TextureOffset(27, 9 + isVanillaTexture()), new TextureOffset(18, 9 + isVanillaTexture()), outline, outlineHalf)
-        ).register();
+                    new TextureOffset(27, 9 + isVanillaTexture()), new TextureOffset(18, 9 + isVanillaTexture()), outline, outlineHalf),
+            Items.DIAMOND_HELMET, Items.DIAMOND_LEGGINGS, Items.DIAMOND_CHESTPLATE, Items.DIAMOND_BOOTS
+        );
 
-        DetailArmorBarAPI.customArmorBarBuilder().armor(Items.TURTLE_HELMET)
-                .render((ItemStack itemStack) ->
+        ArmorBarRegistry.registerDefaultArmor((ItemStack itemStack) ->
             new ArmorBarRenderManager(GUI_ARMOR_BAR, 128, 128,
-                    new TextureOffset(45, 9 + isVanillaTexture()), new TextureOffset(36, 9 + isVanillaTexture()), outline, outlineHalf)
-        ).register();
+                    new TextureOffset(45, 9 + isVanillaTexture()), new TextureOffset(36, 9 + isVanillaTexture()), outline, outlineHalf),
+            Items.TURTLE_HELMET
+        );
 
-        DetailArmorBarAPI.customArmorBarBuilder().armor(Items.IRON_HELMET, Items.IRON_LEGGINGS, Items.IRON_CHESTPLATE, Items.IRON_BOOTS)
-                .render((ItemStack itemStack) ->
+        ArmorBarRegistry.registerDefaultArmor((ItemStack itemStack) ->
             new ArmorBarRenderManager(GUI_ARMOR_BAR, 128, 128,
-                    new TextureOffset(63, 9 + isVanillaTexture()), new TextureOffset(54, 9 + isVanillaTexture()), outline, outlineHalf)
-        ).register();
+                    new TextureOffset(63, 9 + isVanillaTexture()), new TextureOffset(54, 9 + isVanillaTexture()), outline, outlineHalf),
+            Items.IRON_HELMET, Items.IRON_LEGGINGS, Items.IRON_CHESTPLATE, Items.IRON_BOOTS
+        );
 
-        DetailArmorBarAPI.customArmorBarBuilder().armor(Items.CHAINMAIL_HELMET, Items.CHAINMAIL_LEGGINGS, Items.CHAINMAIL_CHESTPLATE, Items.CHAINMAIL_BOOTS)
-                .render((ItemStack itemStack) ->
+        ArmorBarRegistry.registerDefaultArmor((ItemStack itemStack) ->
             new ArmorBarRenderManager(GUI_ARMOR_BAR, 128, 128,
-                    new TextureOffset(81, 9 + isVanillaTexture()), new TextureOffset(72, 9 + isVanillaTexture()), outline, outlineHalf)
-        ).register();
+                    new TextureOffset(81, 9 + isVanillaTexture()), new TextureOffset(72, 9 + isVanillaTexture()), outline, outlineHalf),
+            Items.CHAINMAIL_HELMET, Items.CHAINMAIL_LEGGINGS, Items.CHAINMAIL_CHESTPLATE, Items.CHAINMAIL_BOOTS
+        );
 
-        DetailArmorBarAPI.customArmorBarBuilder().armor(Items.GOLDEN_HELMET, Items.GOLDEN_LEGGINGS, Items.GOLDEN_CHESTPLATE, Items.GOLDEN_BOOTS)
-                .render((ItemStack itemStack) ->
+        ArmorBarRegistry.registerDefaultArmor((ItemStack itemStack) ->
             new ArmorBarRenderManager(GUI_ARMOR_BAR, 128, 128,
-                    new TextureOffset(99, 9 + isVanillaTexture()), new TextureOffset(90, 9 + isVanillaTexture()), outline, outlineHalf)
-        ).register();
+                    new TextureOffset(99, 9 + isVanillaTexture()), new TextureOffset(90, 9 + isVanillaTexture()), outline, outlineHalf),
+            Items.GOLDEN_HELMET, Items.GOLDEN_LEGGINGS, Items.GOLDEN_CHESTPLATE, Items.GOLDEN_BOOTS
+        );
 
         //Shifted it down to match the portion in armor_bar.png .. Just for my ease of development.
-        DetailArmorBarAPI.customArmorBarBuilder().armor(Items.COPPER_HELMET, Items.COPPER_LEGGINGS, Items.COPPER_CHESTPLATE, Items.COPPER_BOOTS)
-                .render((ItemStack itemStack) ->
+        ArmorBarRegistry.registerDefaultArmor((ItemStack itemStack) ->
             new ArmorBarRenderManager(GUI_ARMOR_BAR, 128, 128,
-                    new TextureOffset(9, 74 + isVanillaTexture()), new TextureOffset(0, 74 + isVanillaTexture()), outline, outlineHalf)
-        ).register();
+                    new TextureOffset(9, 74 + isVanillaTexture()), new TextureOffset(0, 74 + isVanillaTexture()), outline, outlineHalf),
+            Items.COPPER_HELMET, Items.COPPER_LEGGINGS, Items.COPPER_CHESTPLATE, Items.COPPER_BOOTS
+        );
 
-        DetailArmorBarAPI.customArmorBarBuilder().armor(Items.LEATHER_HELMET, Items.LEATHER_LEGGINGS, Items.LEATHER_CHESTPLATE, Items.LEATHER_BOOTS)
-                .render((ItemStack itemStack) -> {
+        ArmorBarRegistry.registerDefaultArmor((ItemStack itemStack) -> {
                     var leatherArmor = DyedItemColor.getOrDefault(itemStack, -6265536);
                     var color = new Color(leatherArmor);
                     return new ArmorBarRenderManager(GUI_ARMOR_BAR, 128, 128,
                                     new TextureOffset(117, 9 + isVanillaTexture()), new TextureOffset(108, 9 + isVanillaTexture()), outline, outlineHalf, color);
-                }
-        ).register();
+                },
+            Items.LEATHER_HELMET, Items.LEATHER_LEGGINGS, Items.LEATHER_CHESTPLATE, Items.LEATHER_BOOTS
+        );
 
-        DetailArmorBarAPI.customItemBarBuilder().item(Items.ELYTRA)
-                .render((ItemStack itemStack) ->
+        ArmorBarRegistry.registerDefaultItem((ItemStack itemStack) ->
             new ItemBarRenderManager(GUI_ARMOR_BAR, 128, 128,
-                    new TextureOffset(36, 0), new TextureOffset(54, 0), true)
-        ).register();
+                    new TextureOffset(36, 0), new TextureOffset(54, 0), true),
+            Items.ELYTRA
+        );
 
         // Register damage event handler for thorns animation
         com.redlimerl.detailab.events.DamageEventHandler.register();

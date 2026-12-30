@@ -8,6 +8,11 @@ import org.jetbrains.annotations.NotNull;
 
 import java.awt.*;
 
+/**
+ * @deprecated This is part of the v1 API, which will be removed in 6.0.0. Icons can be added with JSON files instead.
+ */
+@Deprecated(since = "5.5.0", forRemoval = true)
+@SuppressWarnings("removal")
 public class ItemBarRenderManager implements BarRenderManager {
 
     public static final Codec<ItemBarRenderManager> CODEC = RecordCodecBuilder.create(instance -> instance.group(

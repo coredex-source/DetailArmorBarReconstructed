@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Consumer;
 
 public final class Platform {
@@ -45,6 +46,29 @@ public final class Platform {
         var loadingModList = fmlLoader != null ? fmlLoader.getLoadingModList() : null;
         return loadingModList != null && loadingModList.getModFileById(modId) != null;
         *///?}
+    }
+
+    public static Optional<String> getModOf(Class<?> type) {
+        String path = type.getName().replace('.', '/') + ".class";
+        //? if fabric {
+        for (var mod : net.fabricmc.loader.api.FabricLoader.getInstance().getAllMods()) {
+            if (mod.findPath(path).isPresent()) {
+                var metadata = mod.getMetadata();
+                return Optional.of(metadata.getName() + " (" + metadata.getId() + " " + metadata.getVersion().getFriendlyString() + ")");
+            }
+        }
+        //?} else if neoforge {
+        /*var modList = net.neoforged.fml.ModList.get();
+        if (modList != null) {
+            for (var file : modList.getModFiles()) {
+                if (!file.getMods().isEmpty() && file.getFile().getContents().containsFile(path)) {
+                    var mod = file.getMods().getFirst();
+                    return Optional.of(mod.getDisplayName() + " (" + mod.getModId() + " " + mod.getVersion() + ")");
+                }
+            }
+        }
+        *///?}
+        return Optional.empty();
     }
 
     public static void registerResourceReloadListener(PreparableReloadListener listener) {
